@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html class="dark" lang="pt-BR">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>GOLDEN TIGER | Plataforma Oficial</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#f4c025",
+                        "secondary": "#0df233",
+                        "background-dark": "#0a050c",
+                        "surface": "#160b1a"
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #0a050c; color: white; overflow-x: hidden; }
+        .glass { background: rgba(22, 11, 26, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        .hidden-section { display: none !important; }
+        .animate-fade { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .gold-shimmer { background: linear-gradient(90deg, #f4c025 0%, #fff2ac 50%, #f4c025 100%); background-size: 200% auto; animation: shimmer 2s infinite linear; }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        
+        /* Modal de Bônus Estilizado */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none; justify-content: center; align-items: center;
+            z-index: 9999; padding: 20px;
+        }
+        .modal-content {
+            background: #160b1a; padding: 30px; border-radius: 28px;
+            text-align: center; max-width: 380px; width: 100%;
+            border: 2px solid #f4c025; box-shadow: 0 0 40px rgba(244, 192, 37, 0.3);
+        }
+        .bonus-badge {
+            background: #f4c025; color: black; padding: 4px 12px;
+            border-radius: 20px; font-weight: 900; font-size: 10px;
+            display: inline-block; margin-bottom: 10px;
+        }
+        .bonus-box {
+            background: rgba(13, 242, 51, 0.1); border: 1px dashed #0df233;
+            padding: 15px; margin: 20px 0; border-radius: 16px;
+        }
+        .btn-modal-deposito {
+            background: #f4c025; color: black; width: 100%; padding: 16px;
+            border-radius: 16px; font-weight: 900; text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(244, 192, 37, 0.4); transition: 0.3s;
+        }
+        .btn-modal-deposito:active { transform: scale(0.95); }
+
+        /* Estilo dos Cards de Jogos */
+        .game-card { transition: all 0.3s ease; border-radius: 1rem; overflow: hidden; position: relative; aspect-ratio: 3/4; background: #160b1a; border: 1px solid rgba(255,255,255,0.05); }
+        .game-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+        .game-card:hover img { transform: scale(1.1); }
+        .game-card:hover { border-color: rgba(244, 192, 37, 0.5); box-shadow: 0 0 20px rgba(244, 192, 37, 0.1); }
+
+        #toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px);
+            z-index: 1000; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0; pointer-events: none;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <div id="bonusModal" class="modal-overlay">
+        <div class="modal-content animate-fade">
+            <div class="bonus-badge italic underline">OFERTA DE BOAS-VINDAS</div>
+            <h2 class="text-2xl font-black uppercase italic">Parabéns! 🎉</h2>
+            <p class="text-slate-300 text-xs mt-2">Sua conta foi criada. Temos um presente:</p>
+            
+            <div class="bonus-box">
+                <p class="text-[10px] font-bold text-secondary uppercase tracking-widest">Bônus Ativo</p>
+                <p class="text-sm text-white mt-1">Deposite <b>R$ 100,00</b></p>
+                <p class="text-2xl font-black text-secondary">Ganhe + R$ 50,00</p>
+            </div>
+
+            <button onclick="goToDeposit()" class="btn-modal-deposito">Fazer Depósito Agora</button>
+            <button onclick="closeModal()" class="text-slate-500 text-[10px] font-bold uppercase mt-4 tracking-tighter">Agora não, quero ver os jogos</button>
+        </div>
+    </div>
+
+    <div id="toast" class="w-[90%] max-w-xs p-4 rounded-2xl glass border-secondary/30 flex items-center gap-3 shadow-2xl">
+        <div class="w-10 h-10 bg-secondary/20 rounded-full flex items-center justify-center">
+            <span class="material-icons-round text-secondary">check_circle</span>
+        </div>
+        <div>
+            <p class="font-black text-xs uppercase tracking-tighter">Solicitação Enviada</p>
+            <p class="text-[10px] text-slate-300">Saque bem sucedido!</p>
+        </div>
+    </div>
+
+    <section id="auth-section" class="min-h-screen flex items-center justify-center p-6 animate-fade">
+        <div class="w-full max-w-md glass p-8 rounded-[32px] border-primary/20 text-center">
+            <span class="material-icons-round text-primary text-6xl mb-2">casino</span>
+            <h1 class="text-2xl font-black italic mb-6 uppercase">Golden<span class="text-primary">Tiger</span></h1>
+            <div class="space-y-4 text-left">
+                <input type="text" id="reg-name" placeholder="Usuário" class="w-full bg-black/40 border-white/10 p-4 rounded-2xl outline-none border focus:border-primary transition">
+                <input type="email" placeholder="E-mail" class="w-full bg-black/40 border-white/10 p-4 rounded-2xl outline-none border focus:border-primary transition">
+                <input type="password" placeholder="Senha" class="w-full bg-black/40 border-white/10 p-4 rounded-2xl outline-none border focus:border-primary transition">
+                <button onclick="handleAuth()" class="w-full py-4 gold-shimmer text-black font-black rounded-2xl mt-4 shadow-xl active:scale-95 transition uppercase italic">Criar Conta e Entrar</button>
+            </div>
+        </div>
+    </section>
+
+    <div id="main-platform" class="hidden-section">
+        <header class="sticky top-0 z-50 glass h-16 flex items-center justify-between px-4 border-b border-white/5">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="showSection('lobby')">
+                <span class="material-icons-round text-primary">casino</span>
+                <span class="font-black italic tracking-tighter">GOLDEN<span class="text-primary">TIGER</span></span>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="bg-white/5 px-3 py-1 rounded-lg border border-white/10 text-right">
+                    <p class="text-[8px] uppercase text-slate-400 font-bold">Saldo</p>
+                    <p class="text-xs font-black text-secondary">R$ 0,00</p>
+                </div>
+                <button onclick="showSection('deposito')" class="bg-primary text-black px-4 py-2 rounded-lg font-black text-xs uppercase">Depositar</button>
+            </div>
+        </header>
+
+        <main class="max-w-5xl mx-auto p-4 space-y-8">
+            <section id="lobby-section" class="animate-fade space-y-8">
+                <div>
+                    <h2 class="text-lg font-black uppercase italic border-l-4 border-primary pl-3 mb-4">Slots em Destaque</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <div class="game-card">
+                            <img src="https://img.freepik.com/premium-photo/fortune-tiger-slot-game-banner_1025554-47.jpg">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent p-3 flex flex-col justify-end">
+                                <p class="font-black text-xs">Fortune Tiger</p>
+                                <span class="text-[8px] text-primary font-bold">PG SOFT</span>
+                            </div>
+                        </div>
+                        <div class="game-card">
+                            <img src="https://images.pragmaticplay.net/game/vs20olympgate.png">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent p-3 flex flex-col justify-end">
+                                <p class="font-black text-xs">Gates of Olympus</p>
+                                <span class="text-[8px] text-blue-400 font-bold">PRAGMATIC</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="deposito-section" class="hidden-section animate-fade max-w-md mx-auto">
+                <div class="glass p-6 rounded-[32px] border-primary/20">
+                    <h2 class="text-xl font-black mb-6 flex items-center gap-2 uppercase italic text-primary">
+                        <span class="material-icons-round">add_circle</span> Área de Depósito
+                    </h2>
+                    <p class="text-[10px] text-slate-400 mb-4 font-bold uppercase">Valor recomendado para bônus: R$ 100,00</p>
+                    <input id="dep-amount" type="number" placeholder="Digite o valor R$" class="w-full bg-black/40 border-white/10 p-5 rounded-2xl mb-6 text-2xl font-black text-primary outline-none border">
+                    <button onclick="generateQR()" class="w-full py-5 gold-shimmer text-black font-black rounded-2xl shadow-xl uppercase tracking-tighter">Gerar Chave PIX</button>
+                </div>
+            </section>
+
+            <section id="checkout-section" class="hidden-section animate-fade max-w-md mx-auto text-center">
+                <div class="glass p-8 rounded-[40px] border-secondary/20">
+                    <h2 class="text-secondary font-black text-sm mb-6 uppercase animate-pulse">Pagamento Aguardando</h2>
+                    <div class="bg-white p-2 rounded-2xl inline-block mb-8 shadow-2xl">
+                        <img src="https://via.placeholder.com/200" class="w-52 h-52">
+                    </div>
+                    <button onclick="copyPix()" class="w-full p-4 bg-black/40 rounded-xl border border-white/10 flex items-center justify-between">
+                        <code class="text-[10px] text-primary truncate mr-4">be3749c7-d6a1-416f-b616-0bc88f9096fb</code>
+                        <span class="material-icons-round text-primary">content_copy</span>
+                    </button>
+                </div>
+            </section>
+
+            <section id="saque-section" class="hidden-section animate-fade max-w-md mx-auto">
+                <div class="glass p-8 rounded-[32px] border-white/5">
+                    <h2 class="text-xl font-black mb-6 uppercase tracking-tighter flex items-center gap-2">
+                        <span class="material-icons-round text-primary">payments</span> Retirada PIX
+                    </h2>
+                    <div class="space-y-4">
+                        <input type="text" id="pix-key" placeholder="Chave PIX" class="w-full bg-black/40 border-white/10 p-4 rounded-xl border outline-none focus:border-primary transition">
+                        <input type="number" id="pix-amount" placeholder="Valor do Saque" class="w-full bg-black/40 border-white/10 p-4 rounded-xl border outline-none font-black text-primary transition">
+                        <button onclick="requestWithdrawal()" class="w-full py-4 bg-primary text-black font-black rounded-xl uppercase">Solicitar Saque</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="perfil-section" class="hidden-section animate-fade space-y-6">
+                <div class="glass p-6 rounded-3xl flex items-center gap-5">
+                    <div class="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center border-2 border-primary">
+                        <span class="material-icons-round text-primary text-4xl">account_circle</span>
+                    </div>
+                    <div>
+                        <h2 id="user-name" class="text-xl font-black">Usuário</h2>
+                        <span class="text-[10px] bg-white/10 px-2 py-0.5 rounded-full font-bold text-slate-400 uppercase">ID: 884729</span>
+                    </div>
+                </div>
+                <button onclick="location.reload()" class="w-full p-4 glass rounded-2xl text-red-500 font-black flex items-center justify-center gap-2">
+                    <span class="material-icons-round">logout</span> SAIR DA CONTA
+                </button>
+            </section>
+        </main>
+
+        <nav class="fixed bottom-0 left-0 right-0 glass h-20 flex justify-around items-center px-4 border-t border-white/5 z-40 rounded-t-[32px]">
+            <button onclick="showSection('lobby')" class="flex flex-col items-center gap-1 text-slate-500">
+                <span class="material-icons-round">home</span>
+                <span class="text-[8px] font-black uppercase tracking-widest">Início</span>
+            </button>
+            <button onclick="showSection('saque')" class="flex flex-col items-center gap-1 text-slate-500">
+                <span class="material-icons-round">wallet</span>
+                <span class="text-[8px] font-black uppercase tracking-widest">Saque</span>
+            </button>
+            <div class="relative -mt-12" onclick="showSection('deposito')">
+                <div class="w-14 h-14 gold-shimmer rounded-full flex items-center justify-center border-4 border-background-dark shadow-2xl">
+                    <span class="material-icons-round text-black text-3xl">bolt</span>
+                </div>
+            </div>
+            <button class="flex flex-col items-center gap-1 text-slate-500">
+                <span class="material-icons-round">emoji_events</span>
+                <span class="text-[8px] font-black uppercase tracking-widest">Missões</span>
+            </button>
+            <button onclick="showSection('perfil')" class="flex flex-col items-center gap-1 text-slate-500">
+                <span class="material-icons-round">person</span>
+                <span class="text-[8px] font-black uppercase tracking-widest">Perfil</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        // Lógica de Autenticação e Gatilho do Bônus
+        function handleAuth() {
+            const name = document.getElementById('reg-name').value;
+            if(!name) { alert("Escolha um nome de usuário"); return; }
+            
+            // Simula o sucesso do cadastro
+            document.getElementById('user-name').innerText = name;
+            document.getElementById('auth-section').classList.add('hidden-section');
+            document.getElementById('main-platform').classList.remove('hidden-section');
+
+            // EXIBE O BÔNUS 1 segundo após o cadastro
+            setTimeout(() => {
+                document.getElementById('bonusModal').style.display = 'flex';
+            }, 1000);
+        }
+
+        // Função para ir para a aba de depósito e fechar o modal
+        function goToDeposit() {
+            document.getElementById('bonusModal').style.display = 'none';
+            showSection('deposito');
+            // Opcional: já preenche o valor de 100 reais
+            document.getElementById('dep-amount').value = 100;
+        }
+
+        function closeModal() {
+            document.getElementById('bonusModal').style.display = 'none';
+        }
+
+        function showSection(id) {
+            const sections = ['lobby', 'deposito', 'checkout', 'saque', 'perfil'];
+            sections.forEach(s => {
+                const el = document.getElementById(s + '-section');
+                if(el) el.classList.add('hidden-section');
+            });
+            document.getElementById(id + '-section').classList.remove('hidden-section');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function requestWithdrawal() {
+            const key = document.getElementById('pix-key').value;
+            const val = document.getElementById('pix-amount').value;
+            if(!key || !val) { alert("Preencha todos os campos!"); return; }
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 4000);
+        }
+
+        function generateQR() {
+            const val = document.getElementById('dep-amount').value;
+            if(!val || val < 1) { alert("Insira o valor do depósito"); return; }
+            showSection('checkout');
+        }
+
+        function copyPix() {
+            navigator.clipboard.writeText("be3749c7-d6a1-416f-b616-0bc88f9096fb");
+            alert("Código PIX copiado!");
+        }
+    </script>
+</body>
+</html>
